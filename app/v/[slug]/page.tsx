@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { BuyPanel } from "@/components/BuyPanel";
 import { LoopVideo } from "@/components/LoopVideo";
 import { Shell } from "@/components/Shell";
+import { inEarlyAccess, isPerro } from "@/lib/crm/engine";
 import { formatPrice } from "@/lib/format";
 import { getCountry, preferredCurrency } from "@/lib/geo";
 import { dict, getLocale, kindLabel, videoDescription, videoTitle } from "@/lib/i18n";
@@ -53,6 +54,11 @@ export default async function VideoPage({ params }: Props) {
 
   const title = videoTitle(video, locale);
   const description = videoDescription(video, locale);
+  const early = inEarlyAccess(video);
+  const canBuyEarly = early && (isAdminEmail(email) || (await isPerro(email)));
+  const publicDate = video.public_at
+    ? new Date(video.public_at).toLocaleString(locale === "en" ? "en-US" : "es-AR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })
+    : "";
 
   return (
     <Shell>
@@ -84,8 +90,13 @@ export default async function VideoPage({ params }: Props) {
                     {t.watch_now}
                   </Link>
                 </div>
+              ) : early && !canBuyEarly ? (
+                <p className="text-mute">{t.early_until.replace("{date}", publicDate)}</p>
               ) : (
-                <BuyPanel slug={video.slug} options={options} initialEmail={email ?? ""} t={t} />
+                <div className="space-y-4">
+                  {early && <p className="text-fg">{t.early_perro}</p>}
+                  <BuyPanel slug={video.slug} options={options} initialEmail={email ?? ""} t={t} />
+                </div>
               )}
             </div>
           </div>

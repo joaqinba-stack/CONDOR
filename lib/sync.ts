@@ -1,5 +1,6 @@
 import { getBunnyVideo, trailerUrls } from "./bunny";
 import { bunnyEnabled, bunnyTrailersEnabled, env } from "./env";
+import { publishVideo } from "./crm/engine";
 import { getStore } from "./store";
 import type { Video, VideoInput } from "./types";
 
@@ -38,10 +39,12 @@ export async function syncVideoFromBunny(video: Video): Promise<Video> {
     }
   }
 
-  if (video.status === "procesando" && fullReady && trailerReady) {
-    patch.status = video.publish_when_ready ? "publicado" : "borrador";
-  }
+  const publish = video.status === "procesando" && fullReady && trailerReady && video.publish_when_ready;
+  if (video.status === "procesando" && fullReady && trailerReady && !video.publish_when_ready) patch.status = "borrador";
 
-  if (Object.keys(patch).length === 0) return video;
-  return (await getStore().updateVideo(video.id, patch)) ?? video;
+  let result = video;
+  if (Object.keys(patch).length > 0) result = (await getStore().updateVideo(video.id, patch)) ?? video;
+  // Publicar pasa por el CRM: acceso anticipado para los «Perros» y avisos de videos parecidos.
+  if (publish) result = (await publishVideo(video.id)) ?? result;
+  return result;
 }

@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { MasonryGrid } from "@/components/MasonryGrid";
+import { PerroStatus } from "@/components/PerroStatus";
 import { Shell } from "@/components/Shell";
 import { toTile } from "@/lib/catalog";
+import { fanStatus } from "@/lib/crm/engine";
 import { dict, getLocale } from "@/lib/i18n";
 import { getSessionEmail } from "@/lib/session";
 import { getStore } from "@/lib/store";
@@ -33,6 +35,9 @@ export default async function Library() {
         <div className="reveal px-2 pb-10 md:px-3">
           <h1>{t.library_title}</h1>
           <p className="text-mute">{email}</p>
+          <div className="mt-6">
+            <PerroStatus status={await fanStatus(email)} t={t} locale={locale} />
+          </div>
         </div>
         {videos.length === 0 ? (
           <div className="reveal space-y-4 px-2 pb-40 md:px-3">

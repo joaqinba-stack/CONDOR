@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { Entitlement, Order, ProductImage, Video } from "../types";
+import type { CrmMessage, CrmStatus, Entitlement, Order, ProductImage, Video } from "../types";
 import type { Store } from "./types";
 
 interface LoginToken {
@@ -18,6 +18,9 @@ export class MemoryStore implements Store {
   settings = new Map<string, string>();
   tokens: LoginToken[] = [];
   images: ProductImage[];
+  crmStatuses = new Map<string, CrmStatus>();
+  crmMessages: CrmMessage[] = [];
+  crmOptOut = new Set<string>();
 
   constructor(videos: Video[] = [], images: ProductImage[] = []) {
     this.videos = videos.map((v) => ({ ...v }));
@@ -118,6 +121,33 @@ export class MemoryStore implements Store {
   }
   async listOrders(limit = 200) {
     return this.orders.slice(0, limit);
+  }
+  async listPaidOrders(email?: string) {
+    return this.orders.filter((o) => o.status === "pagada" && (!email || o.email === email));
+  }
+
+  async getCrmStatus(email: string) {
+    return this.crmStatuses.get(email) ?? null;
+  }
+  async listCrmStatuses() {
+    return [...this.crmStatuses.values()];
+  }
+  async saveCrmStatus(status: CrmStatus) {
+    this.crmStatuses.set(status.email, { ...status });
+  }
+  async recordCrmMessage(email: string, kind: string, ref: string) {
+    if (this.crmMessages.some((m) => m.email === email && m.kind === kind && m.ref === ref)) return false;
+    this.crmMessages.unshift({ email, kind, ref, sent_at: new Date().toISOString() });
+    return true;
+  }
+  async listCrmMessages(limit = 50) {
+    return this.crmMessages.slice(0, limit);
+  }
+  async setCrmOptOut(email: string) {
+    this.crmOptOut.add(email);
+  }
+  async isCrmOptedOut(email: string) {
+    return this.crmOptOut.has(email);
   }
 
   async grantEntitlement(email: string, videoId: string, orderId: string | null) {

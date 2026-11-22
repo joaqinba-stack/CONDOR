@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const sent = vi.hoisted(() => [] as { email: string; slug: string }[]);
-vi.mock("@/lib/email", () => ({
+vi.mock("@/lib/email", async (orig) => ({
+  ...(await orig<typeof import("@/lib/email")>()),
+  sendEmail: vi.fn(async () => {}),
   sendPurchaseEmail: vi.fn(async (order: { email: string }, video: { slug: string }) => {
     sent.push({ email: order.email, slug: video.slug });
   }),

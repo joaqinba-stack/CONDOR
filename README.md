@@ -49,7 +49,8 @@ En `/admin/ajustes` hay una lista que muestra qué está configurado y qué falt
 2. **SQL Editor** → pegar y ejecutar, en orden,
    [`0001_init.sql`](supabase/migrations/0001_init.sql),
    [`0002_fotos.sql`](supabase/migrations/0002_fotos.sql) y
-   [`0003_etiquetas.sql`](supabase/migrations/0003_etiquetas.sql). Crean las tablas y dos buckets de
+   [`0003_etiquetas.sql`](supabase/migrations/0003_etiquetas.sql) y
+   [`0004_crm.sql`](supabase/migrations/0004_crm.sql). Crean las tablas y dos buckets de
    Storage: `covers` (público, portadas) y `fotos` (privado, las fotos que se venden).
 3. **Project Settings → API**: copiar la *Project URL* a `SUPABASE_URL` y la clave *service_role* a
    `SUPABASE_SERVICE_ROLE_KEY`. Esa clave es secreta: da acceso total a la base.
@@ -152,6 +153,44 @@ El plan gratuito de Vercel es para uso no comercial; para una tienda corresponde
 
 Ver online **dificulta** la copia pero no la impide del todo: alguien puede grabar la pantalla o
 sacar una captura. Para videos muy sensibles, Bunny ofrece DRM (MediaCage) como extra.
+
+## CRM: etiqueta «Perro»
+
+La tienda reconoce sola a los mejores compradores y les da beneficios. No hay que hacer nada:
+todo funciona con reglas fijas y disparadores automáticos (`lib/crm/`).
+
+**Cómo se gana** (alcanza con una vía; si cumple varias, vale la que da más tiempo):
+
+| Vía | Gana | Vence |
+|---|---|---|
+| Comprador frecuente | 2 videos con menos de 20 días entre uno y otro | 20 días después de su última compra |
+| Alto gasto | Más de US$ 500 gastados (el contador vuelve a 0 al ganarla) | 100 días, +20 por cada video que compre mientras la tiene |
+| Racha | 4 videos en 40 días | Cuando deja de tener 4 videos en los últimos 40 días |
+
+Cuentan las compras pagadas (no las gratis ni las reembolsadas). Las compras en pesos se pasan
+a dólares con la cotización de `/admin/ajustes`.
+
+**Beneficios y mensajes automáticos:**
+- Video nuevo: los «Perros» lo pueden comprar 72 horas antes que el resto. Mientras tanto, los
+  demás no lo ven en la tienda y, si entran al link, ven cuándo estará disponible.
+- Al ganar la etiqueta: email de bienvenida con sus beneficios.
+- En su biblioteca: su estatus y los días que le quedan (o qué le falta para ganarla).
+- Faltando 5 días: email con el contador y videos sugeridos según sus compras.
+- Video parecido a lo que compró (por etiquetas en común): aviso personal.
+- Al perderla: email con lo que necesita para recuperarla.
+
+Cada mensaje sale una sola vez y todos traen un link para darse de baja.
+
+**Para la creadora** (`/admin/perros`): lista de «Perros» ordenada por gasto total, con su vía,
+días que le quedan, última compra y total gastado; ingreso promedio por «Perro» y retención
+mensual; vista previa de cada mensaje y registro de lo enviado.
+
+**Cuándo se revisa:** con cada compra o reembolso, y una vez por día para los vencimientos. En
+Vercel el chequeo diario ya está programado (`vercel.json`); solo hay que definir la variable
+`CRON_SECRET` (un texto largo y aleatorio). En otro hosting, programar un `GET` diario a
+`/api/cron/crm` con el encabezado `Authorization: Bearer <CRON_SECRET>`.
+
+En modo demo hay compras de ejemplo para ver el CRM funcionando (se apagan con `CRM_DEMO=off`).
 
 ## Medios de pago y tipo de contenido
 

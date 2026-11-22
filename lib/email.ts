@@ -3,10 +3,10 @@ import { dict, videoTitle, type Locale } from "./i18n";
 import { createLoginLink } from "./session";
 import type { Order, Video } from "./types";
 
-const esc = (s: string) =>
+export const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
-function layout(title: string, bodyHtml: string, cta: { label: string; url: string }, footer: string) {
+export function emailLayout(title: string, bodyHtml: string, cta: { label: string; url: string }, footer: string) {
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0;background:#0a0a0a;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#e5e5e5">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:40px 20px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;text-align:left">
@@ -49,7 +49,7 @@ export async function buildPurchaseEmail(order: Order, video: Video): Promise<Ou
   return {
     to: order.email,
     subject: `${t.email_subject}: ${title}`,
-    html: layout(
+    html: emailLayout(
       t.email_hello,
       `${esc(t.email_body)} <strong style="color:#fff">${esc(title)}</strong>.`,
       { label: t.email_cta, url },
@@ -69,7 +69,7 @@ export async function sendLoginEmail(email: string, next: string, locale: Locale
   await sendEmail({
     to: email,
     subject: `${t.email_login_subject} — ${env.siteName}`,
-    html: layout(t.email_login_subject, esc(t.email_login_body), { label: t.email_login_cta, url }, esc(t.email_ignore)),
+    html: emailLayout(t.email_login_subject, esc(t.email_login_body), { label: t.email_login_cta, url }, esc(t.email_ignore)),
     text: `${t.email_login_body}\n\n${url}\n\n${t.email_ignore}`,
   });
 }

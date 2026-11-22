@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import type { Entitlement, Order, ProductImage, Video } from "../types";
+import type { CrmMessage, CrmStatus, Entitlement, Order, ProductImage, Video } from "../types";
 import type { Store } from "./types";
 
 /**
@@ -157,6 +157,43 @@ export class SupabaseStore implements Store {
         .order("created_at", { ascending: false })
         .limit(limit),
     ) as Order[];
+  }
+
+  async listPaidOrders(email?: string) {
+    let q = this.db.from("orders").select("*").eq("status", "pagada");
+    if (email) q = q.eq("email", email);
+    return this.ok(await q.order("paid_at", { ascending: true }).limit(20000)) as Order[];
+  }
+
+  async getCrmStatus(email: string) {
+    return this.ok(await this.db.from("crm_status").select("*").eq("email", email).maybeSingle()) as CrmStatus | null;
+  }
+  async listCrmStatuses() {
+    return this.ok(await this.db.from("crm_status").select("*").limit(20000)) as CrmStatus[];
+  }
+  async saveCrmStatus(status: CrmStatus) {
+    this.ok(await this.db.from("crm_status").upsert(status, { onConflict: "email" }));
+  }
+  async recordCrmMessage(email: string, kind: string, ref: string) {
+    const rows = this.ok(
+      await this.db
+        .from("crm_messages")
+        .upsert({ email, kind, ref }, { onConflict: "email,kind,ref", ignoreDuplicates: true })
+        .select("email"),
+    ) as unknown[];
+    return rows.length > 0;
+  }
+  async listCrmMessages(limit = 50) {
+    return this.ok(
+      await this.db.from("crm_messages").select("*").order("sent_at", { ascending: false }).limit(limit),
+    ) as CrmMessage[];
+  }
+  async setCrmOptOut(email: string) {
+    this.ok(await this.db.from("crm_optout").upsert({ email }, { onConflict: "email", ignoreDuplicates: true }));
+  }
+  async isCrmOptedOut(email: string) {
+    const rows = this.ok(await this.db.from("crm_optout").select("email").eq("email", email).limit(1)) as unknown[];
+    return rows.length > 0;
   }
 
   async grantEntitlement(email: string, videoId: string, orderId: string | null) {

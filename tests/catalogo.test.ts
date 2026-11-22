@@ -2,7 +2,11 @@ import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const sent = vi.hoisted(() => [] as string[]);
-vi.mock("@/lib/email", () => ({ sendPurchaseEmail: vi.fn(async (o: { email: string }) => void sent.push(o.email)) }));
+vi.mock("@/lib/email", async (orig) => ({
+  ...(await orig<typeof import("@/lib/email")>()),
+  sendEmail: vi.fn(async () => {}),
+  sendPurchaseEmail: vi.fn(async (o: { email: string }) => void sent.push(o.email)),
+}));
 vi.mock("@/lib/i18n", async (orig) => ({ ...(await orig<typeof import("@/lib/i18n")>()), getLocale: async () => "es" }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/session", async (orig) => ({ ...(await orig<typeof import("@/lib/session")>()), requireAdmin: async () => "admin@mail.com" }));

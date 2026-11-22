@@ -120,6 +120,7 @@ const baseVideos: Video[] = items.map((it, i) => ({
   publish_when_ready: true,
   tags: [],
   manyvids_id: null,
+  public_at: null,
   created_at: new Date(Date.UTC(2026, 10, 14 - i)).toISOString(),
 }));
 
@@ -182,6 +183,7 @@ function loadCatalog(): { videos: Video[]; full: Record<string, string> } {
       publish_when_ready: true,
       tags: p.etiquetas ?? [],
       manyvids_id: p.manyvids_id,
+      public_at: null,
       created_at: p.fecha_publicacion ?? new Date(Date.UTC(2026, 0, 1, 0, 0, i)).toISOString(),
     };
   });

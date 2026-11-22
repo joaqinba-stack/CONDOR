@@ -92,6 +92,7 @@ export async function importCatalogItem(item: CatalogItem): Promise<ImportResult
     publish_when_ready: true,
     tags,
     manyvids_id: id,
+    public_at: null,
   });
 
   const warnings: string[] = [];

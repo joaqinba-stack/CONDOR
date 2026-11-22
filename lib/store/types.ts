@@ -1,4 +1,4 @@
-import type { Currency, Entitlement, Order, OrderStatus, ProductImage, Provider, Video, VideoInput } from "../types";
+import type { CrmMessage, CrmStatus, Currency, Entitlement, Order, OrderStatus, ProductImage, Provider, Video, VideoInput } from "../types";
 
 export interface NewOrder {
   email: string;
@@ -48,6 +48,18 @@ export interface Store {
     patch?: { provider_ref?: string; paid_at?: string },
   ): Promise<boolean>;
   listOrders(limit?: number): Promise<Order[]>;
+  /** Órdenes pagadas (de un email, o de todos). */
+  listPaidOrders(email?: string): Promise<Order[]>;
+
+  // CRM
+  getCrmStatus(email: string): Promise<CrmStatus | null>;
+  listCrmStatuses(): Promise<CrmStatus[]>;
+  saveCrmStatus(status: CrmStatus): Promise<void>;
+  /** Registra un mensaje. Devuelve false si ya se había mandado (mismo email, tipo y referencia). */
+  recordCrmMessage(email: string, kind: string, ref: string): Promise<boolean>;
+  listCrmMessages(limit?: number): Promise<CrmMessage[]>;
+  setCrmOptOut(email: string): Promise<void>;
+  isCrmOptedOut(email: string): Promise<boolean>;
 
   grantEntitlement(email: string, videoId: string, orderId: string | null): Promise<void>;
   revokeEntitlementByOrder(orderId: string): Promise<void>;

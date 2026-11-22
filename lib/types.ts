@@ -33,6 +33,8 @@ export interface Video {
   tags: string[];
   /** ID del video en ManyVids, si se importó de ahí (evita importarlo dos veces). */
   manyvids_id: string | null;
+  /** Desde cuándo lo puede comprar cualquiera (antes, solo los «Perros»). Null = ya es público. */
+  public_at: string | null;
   /** Publicar automáticamente cuando Bunny termine de procesar. */
   publish_when_ready: boolean;
   created_at: string;
@@ -48,6 +50,23 @@ export interface ProductImage {
   width: number;
   height: number;
   position: number;
+}
+
+/** Último estado conocido de un fan en el CRM (para detectar cambios). */
+export interface CrmStatus {
+  email: string;
+  activo: boolean;
+  via: string | null;
+  desde: string | null;
+  vence: string | null;
+  updated_at: string;
+}
+
+export interface CrmMessage {
+  email: string;
+  kind: string;
+  ref: string;
+  sent_at: string;
 }
 
 export interface Order {

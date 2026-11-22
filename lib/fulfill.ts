@@ -1,3 +1,4 @@
+import { evaluateFanSafely } from "./crm/engine";
 import { sendPurchaseEmail } from "./email";
 import { getStore } from "./store";
 import type { Currency, Provider } from "./types";
@@ -52,6 +53,8 @@ export async function fulfillOrder(orderId: string, payment: ConfirmedPayment): 
       console.error("[fulfill] no se pudo enviar el email de compra", err);
     }
   }
+  // CRM: la compra puede hacerle ganar o renovar la etiqueta «Perro».
+  if (order.amount_cents > 0) await evaluateFanSafely(order.email);
   return "fulfilled";
 }
 
@@ -59,7 +62,12 @@ export async function fulfillOrder(orderId: string, payment: ConfirmedPayment): 
 export async function refundOrder(orderId: string): Promise<boolean> {
   const store = getStore();
   const changed = await store.transitionOrder(orderId, ["pagada"], "reembolsada");
-  if (changed) await store.revokeEntitlementByOrder(orderId);
+  if (changed) {
+    await store.revokeEntitlementByOrder(orderId);
+    // CRM: la compra reembolsada deja de contar (puede hacerle perder la etiqueta).
+    const order = await store.getOrder(orderId);
+    if (order) await evaluateFanSafely(order.email);
+  }
   return changed;
 }
 

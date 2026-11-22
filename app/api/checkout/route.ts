@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { env, mpEnabled, paypalEnabled } from "@/lib/env";
 import { isEmail, normalizeEmail } from "@/lib/format";
+import { inEarlyAccess, isPerro } from "@/lib/crm/engine";
 import { fulfillOrder } from "@/lib/fulfill";
 import { getLocale } from "@/lib/i18n";
 import { createPreference } from "@/lib/payments/mercadopago";
@@ -31,6 +32,8 @@ export async function POST(req: NextRequest) {
   const video = await store.getVideoBySlug(slug);
   if (!video || video.status !== "publicado") return fail("not_found", 404);
   if (await store.hasEntitlement(email, video.id)) return fail("owned", 409);
+  // Acceso anticipado: durante 72 h solo lo compran los «Perros».
+  if (inEarlyAccess(video) && !(await isPerro(email))) return fail("early_access", 403);
 
   // Producto gratis: se da acceso a ese email y se le manda el link por mail. Solo quien
   // tiene acceso a la casilla puede entrar a verlo.

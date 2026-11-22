@@ -2,8 +2,10 @@ import Link from "next/link";
 import { MasonryGrid } from "@/components/MasonryGrid";
 import { Shell } from "@/components/Shell";
 import { toTile } from "@/lib/catalog";
+import { inEarlyAccess, isPerro } from "@/lib/crm/engine";
 import { getCountry, preferredCurrency } from "@/lib/geo";
 import { dict, getLocale } from "@/lib/i18n";
+import { getSessionEmail } from "@/lib/session";
 import { getStore } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +15,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
   const t = dict(locale);
   const currency = preferredCurrency(await getCountry());
   const tag = (await searchParams).etiqueta?.slice(0, 40) || undefined;
-  const videos = await getStore().listPublishedVideos(tag);
+  const perro = await isPerro(await getSessionEmail());
+  // Acceso anticipado: los productos recién publicados solo los ven los «Perros» durante 72 h.
+  const videos = (await getStore().listPublishedVideos(tag)).filter((v) => perro || !inEarlyAccess(v));
 
   return (
     <Shell variant="full">
@@ -31,7 +35,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
         {videos.length === 0 ? (
           <p className="px-2 pb-40 text-mute md:px-3">{t.empty}</p>
         ) : (
-          <MasonryGrid tiles={videos.map((v) => toTile(v, locale, { currency }))} />
+          <MasonryGrid
+            tiles={videos.map((v) => {
+              const tile = toTile(v, locale, { currency });
+              return inEarlyAccess(v) ? { ...tile, kind: `${tile.kind} · ${t.early_badge}` } : tile;
+            })}
+          />
         )}
       </main>
     </Shell>

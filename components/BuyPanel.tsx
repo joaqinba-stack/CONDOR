@@ -37,6 +37,7 @@ export function BuyPanel({
     | "owned"
     | "nav_login"
     | "get_free"
+    | "early_badge"
     | "free_note"
   >;
 }) {
@@ -67,6 +68,7 @@ export function BuyPanel({
       if (data.error === "owned") setOwned(true);
       else if (data.error === "provider_off") setError(t.provider_off);
       else if (data.error === "invalid_email") setError(t.invalid_email);
+      else if (data.error === "early_access") setError(t.early_badge);
       else setError(t.generic_error);
     } catch {
       setError(t.generic_error);

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { deleteBunnyVideo } from "@/lib/bunny";
+import { publishVideo } from "@/lib/crm/engine";
 import { bunnyEnabled, bunnyTrailersEnabled, env } from "@/lib/env";
 import { isEmail, normalizeEmail, slugify } from "@/lib/format";
 import { deletePhotoFiles } from "@/lib/photos";
@@ -91,6 +92,7 @@ export async function saveVideo(form: FormData): Promise<ActionResult> {
       video = await store.createVideo({
         ...fields,
         manyvids_id: null,
+        public_at: null,
         kind,
         image_count: 0,
         slug,
@@ -127,7 +129,8 @@ export async function setVideoStatus(form: FormData): Promise<void> {
   // No se publica algo que el comprador no podría ver.
   const hasContent = video.kind === "fotos" ? video.image_count > 0 : !!video.bunny_video_id;
   if (status === "publicado" && !hasContent && !env.isDemo) return;
-  await store.updateVideo(id, { status });
+  if (status === "publicado") await publishVideo(id);
+  else await store.updateVideo(id, { status });
   revalidatePath("/admin");
 }
 
@@ -185,7 +188,7 @@ export async function finishPhotos(videoId: string): Promise<ActionResult> {
   const video = await store.getVideoById(videoId);
   if (!video || video.kind !== "fotos") return { ok: false, error: "No se encontró el producto." };
   if (video.status === "borrador" && video.publish_when_ready && video.image_count > 0 && video.cover_url) {
-    await store.updateVideo(video.id, { status: "publicado" });
+    await publishVideo(video.id);
   }
   revalidatePath("/admin");
   return { ok: true, id: video.id };
